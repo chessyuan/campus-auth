@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
         header.setPadding(0, 0, 0, dp(18));
 
         TextView logo = new TextView(this);
-        logo.setText("NJMU");
+        logo.setText("Campus");
         logo.setTextSize(13);
         logo.setTypeface(Typeface.DEFAULT_BOLD);
         logo.setTextColor(0xFFFFFFFF);
@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
         titleBox.addView(titleText);
 
         TextView subTitleText = new TextView(this);
-        subTitleText.setText("自动认证 · 相关高校");
+        subTitleText.setText("自动认证 · 校园网络");
         subTitleText.setTextSize(12);
         subTitleText.setTextColor(cTextMuted);
         titleBox.addView(subTitleText);
@@ -856,7 +856,7 @@ public class MainActivity extends Activity {
             // A user-visible screen can perform an immediate one-off check without an FGS.
             // After leaving the app, periodic checks remain subject to Android scheduling.
             new Thread(() -> new AuthEngine(getApplicationContext(), null, true).check(),
-                    "NJMU-UserCheck").start();
+                    "Campus-UserCheck").start();
             return AuthScheduler.isScheduled(this);
         }
         AuthScheduler.cancel(this);
@@ -979,7 +979,7 @@ public class MainActivity extends Activity {
                 statusDotDrawable.setColor(cRed);
             } else if ("NO_WIFI".equals(stateCode)) {
                 heroStatusText.setText("等待 Wi-Fi");
-                heroSubText.setText("未检测到 NJMU_WLAN 连接");
+                heroSubText.setText("未检测到校园 Wi-Fi 连接");
                 statusDotDrawable.setColor(cGray);
             } else {
                 heroStatusText.setText(statusMsg);

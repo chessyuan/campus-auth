@@ -2,9 +2,17 @@
 """Read-only source hash + visual design contract for WoAiQianDao Android port.
 Does not mutate the original Kotlin files. Static parity is not screenshot parity."""
 from pathlib import Path
+import os
 import hashlib,xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
-REF=Path(r"[local path redacted]")
+reference_dir = os.environ.get("UI_REFERENCE_DIR")
+if not reference_dir:
+    print("UI_REFERENCE_DIR is not set; skipping local reference parity checks.")
+    raise SystemExit(0)
+REF = Path(reference_dir)
+if not REF.exists():
+    print("UI_REFERENCE_DIR does not exist; skipping local reference parity checks.")
+    raise SystemExit(0)
 EXPECTED={
 "components/InteriorUi.kt":"64D1774051B2BC1D2ACE6B3F5D10960E61608802A0468C2D44F1555A3A3BC4EF",
 "ui/background/AppTechBackground.kt":"6CCB1E0DBD0C2127AEAD71ED0F9C93C6E4DB0A44C035F4B9258118D7FA605B0A",

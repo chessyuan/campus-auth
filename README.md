@@ -10,7 +10,6 @@
 
 - [下载最新正式版 APK](https://github.com/chessyuan/campus-auth/releases/latest/download/WoAiCampus-v1.8.6-OneUI.apk)
 - [查看 GitHub Releases](https://github.com/chessyuan/campus-auth/releases)
-- [访问项目网站](https://[personal website removed]/apps/campus-auth)
 
 APK SHA-256：`7974197F403BBF189F0C57259A48999E953E133233B9C87A6A02424113D9A58E`
 
@@ -33,7 +32,7 @@ APK SHA-256：`7974197F403BBF189F0C57259A48999E953E133233B9C87A6A02424113D9A58E`
 3. 根据需要选择 **隐藏后台**；点击 **电池不受限制** 可以打开系统对应设置入口，减少后台调度受限制的概率。
 4. 连接支持的校园 Wi-Fi，在首页查看认证及最近运行记录。
 
-**适配范围**：目前主要针对相关高校校园网络中使用的相关门户认证流程，不承诺适配其他高校。不同 Android 手机厂商的电池管理界面、Doze 和系统调度机制可能导致任务延迟。本版通过本地编译、签名及静态回归检查，尚未在所有手机品牌和实际校园 Wi-Fi 环境中完成全覆盖测试。
+**适配范围**：目前主要针对特定校园网络中的门户认证流程，其他网络环境需自行验证。不同 Android 手机厂商的电池管理界面、Doze 和系统调度机制可能导致任务延迟。本版通过本地编译、签名及静态回归检查，尚未在所有手机品牌和实际校园 Wi-Fi 环境中完成全覆盖测试。
 
 ## 源码与复现
 
@@ -45,4 +44,4 @@ APK SHA-256：`7974197F403BBF189F0C57259A48999E953E133233B9C87A6A02424113D9A58E`
 
 本项目主要用于个人学习与技术交流，请遵守校园网络使用规范。不同网络和设备下可能出现认证失败、任务延迟或其他异常；软件按现状提供，不保证适用于所有校园或设备。不得利用本项目从事违法违规活动。
 
-**联系**：[[personal website removed]](https://[personal website removed]) · [redacted]
+**反馈与问题**：请通过 GitHub Issues 提交。

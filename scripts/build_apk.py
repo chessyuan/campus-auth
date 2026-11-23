@@ -19,11 +19,9 @@ RELEASE_DIR = ROOT / "release"
 
 def find_android_sdk():
     candidates = [
-        Path(r'[local path redacted]'),
-        Path(os.environ.get("ANDROID_HOME", "")),
-        Path(os.environ.get("ANDROID_SDK_ROOT", "")),
-        Path("D:/Android/Sdk"),
-        Path(os.environ.get("LOCALAPPDATA", "")) / "Android" / "Sdk",
+        Path(os.environ["ANDROID_HOME"]) if os.environ.get("ANDROID_HOME") else Path("__missing_android_home__"),
+        Path(os.environ["ANDROID_SDK_ROOT"]) if os.environ.get("ANDROID_SDK_ROOT") else Path("__missing_android_sdk_root__"),
+        Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk" if os.environ.get("LOCALAPPDATA") else Path("__missing_localappdata__"),
     ]
     for cand in candidates:
         if cand and cand.exists():

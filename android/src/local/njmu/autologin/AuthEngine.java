@@ -145,7 +145,7 @@ final class AuthEngine {
             }
             probe = followPortal(wifi, probe);
             if (!schoolRedirect(probe)) {
-                status("未发现相关高校认证跳转", "FOREIGN_PORTAL");
+                status("未发现校园认证跳转", "FOREIGN_PORTAL");
                 return;
             }
             long last = context.getSharedPreferences("auth", 0).getLong("attempt", 0);
