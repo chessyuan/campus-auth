@@ -12,6 +12,7 @@ public class BootReceiver extends BroadcastReceiver {
         if(AuthScheduler.isQuietMode(c)){
             AuthScheduler.trigger(c);
         }else{
+            AuthScheduler.schedule(c);
             try{c.startForegroundService(new Intent(c,AuthService.class));}
             catch(Exception ex){c.getSharedPreferences("auth",0).edit().putString("serviceStartError",ex.getClass().getSimpleName()).apply();}
         }

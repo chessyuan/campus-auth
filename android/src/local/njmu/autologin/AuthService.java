@@ -89,6 +89,7 @@ public class AuthService extends Service {
 
         cm = getSystemService(ConnectivityManager.class);
         worker = Executors.newSingleThreadScheduledExecutor();
+        AuthScheduler.schedule(this);
 
         callback = new ConnectivityManager.NetworkCallback() {
             public void onAvailable(Network n) {
@@ -109,6 +110,7 @@ public class AuthService extends Service {
                     requestedWifi = null;
                     getSharedPreferences("auth", 0).edit().putString("wifiIpv4", "未连接").apply();
                     status("等待 Wi-Fi，未连接校园网", "NO_WIFI");
+                    try { worker.execute(AuthService.this::check); } catch (RejectedExecutionException stopping) {}
                 }
             }
         };
@@ -135,6 +137,11 @@ public class AuthService extends Service {
         new AuthEngine(this, requestedWifi, false).check();
         getSharedPreferences("auth", 0).edit()
             .putLong("serviceHeartbeatMs", System.currentTimeMillis()).apply();
+    }
+
+    @Override
+    protected void dump(FileDescriptor fd, PrintWriter writer, String[] args) {
+        writer.println("Campus Wi-Fi: " + CampusWifi.diagnostics(this));
     }
 
     public int onStartCommand(Intent i, int flags, int id) {

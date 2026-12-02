@@ -19,7 +19,8 @@ check('watermark_name' in a and '.remove("watermark_name")' in a,"Legacy prefere
 check('setWatermarkText(OneUiAppearance.campusAccount(this))' in u,"Account watermark not applied")
 check('backdrop.setAuroraEnabled(OneUiAppearance.ambient(this));' in u,"Aurora toggle independent of watermark")
 check('if (!auroraEnabled)' in b and 'drawWatermark(c, w, h);' in b,"Watermark must survive optional aurora off")
-for absent in ("低可见度","可选","通知使用权","普通通知权限","btnPostNotice","btnNotif","hideSwitch","姓名水印"):
+# The removed settings badge was labelled 可选. Explanatory permission text may use that word.
+for absent in ("低可见度",'"可选"',"通知使用权","普通通知权限","btnPostNotice","btnNotif","hideSwitch","姓名水印"):
     check(absent not in u,"Unwanted optional or obsolete UI: "+absent)
 for token in ('quietModeSwitch.setText("隐藏后台")','applyExcludeFromRecents(checked)','AuthScheduler.changeMode(this, checked)',
               'getSharedPreferences("auth", 0).edit().putBoolean("hideRecents", checked).apply()'):

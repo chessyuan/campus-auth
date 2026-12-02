@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
         header.addView(titleBox);
 
         TextView badge = new TextView(this);
-        badge.setText("v1.8.7");
+        badge.setText("v1.8.8");
         badge.setTextSize(11);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         badge.setTextColor(cActionBlue);
@@ -857,16 +857,55 @@ public class MainActivity extends Activity {
 
     void showWifiJoinSettings() {
         CampusWifi.sync(this, true);
-        new AlertDialog.Builder(this).setTitle("校园网自动连接")
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle("校园网自动连接")
                 .setMessage(CampusWifi.description(this, wifiApproval) + "\n\n"
-                        + "Wi-Fi 开启时，Android 会在信号合适时尝试连接校园网。"
-                        + "如果系统曾停用这个网络，请在它的 Wi-Fi 详情中检查「自动重新连接」。")
+                        + "Wi-Fi 开启、后台持续未接入时，应用会重新登记自己的校园网连接建议。"
+                        + (CampusWifi.scanAllowed(this) ? "\n断网扫描已启用。"
+                                : "\n可选的断网扫描可以在熄屏时请求系统重新扫描热点。"))
                 .setPositiveButton("打开 Wi-Fi 设置", (dialog, which) -> {
                     try { startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)); }
                     catch (RuntimeException unavailable) {
                         Toast.makeText(this, "请从系统设置打开 Wi-Fi", Toast.LENGTH_SHORT).show();
                     }
-                }).setNegativeButton("关闭", null).show();
+                }).setNegativeButton("关闭", null);
+        if (android.os.Build.VERSION.SDK_INT >= 29) builder.setNeutralButton("断网扫描权限", (d, which) -> configureWifiScan());
+        builder.show();
+    }
+
+    private static final int WIFI_SCAN_LOCATION = 381;
+    private void configureWifiScan() {
+        new AlertDialog.Builder(this).setTitle("断网扫描")
+                .setMessage("Android 要求精确位置及后台位置权限，才允许应用在熄屏时请求 Wi-Fi 扫描。"
+                        + "应用只请求扫描，不读取定位坐标或附近网络列表。可随时在系统设置中撤销权限。")
+                .setPositiveButton("设置权限", (d, which) -> {
+                    if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        if (getPreferences(0).getBoolean("scanLocationAsked", false)
+                                && !shouldShowRequestPermissionRationale(android.Manifest.permission.ACCESS_FINE_LOCATION)) {
+                            openScanPermissionSettings();
+                            return;
+                        }
+                        getPreferences(0).edit().putBoolean("scanLocationAsked", true).apply();
+                        requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                                android.Manifest.permission.ACCESS_FINE_LOCATION}, WIFI_SCAN_LOCATION);
+                    } else openScanPermissionSettings();
+                }).setNegativeButton("取消", null).show();
+    }
+
+    private void openScanPermissionSettings() {
+        new AlertDialog.Builder(this).setTitle("断网扫描权限")
+                .setMessage("在「权限 → 位置信息」中选择「始终允许」，并开启「使用精确位置」。撤销权限后，仍可使用系统自动选网。")
+                .setPositiveButton("打开应用设置", (d, which) -> startActivity(new Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:" + getPackageName()))))
+                .setNegativeButton("关闭", null).show();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grants) {
+        super.onRequestPermissionsResult(requestCode, permissions, grants);
+        if (requestCode == WIFI_SCAN_LOCATION && !CampusWifi.scanAllowed(this)
+                && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) openScanPermissionSettings();
     }
 
     boolean activateAccordingToMode() {
@@ -879,7 +918,8 @@ public class MainActivity extends Activity {
                     "Campus-UserCheck").start();
             return AuthScheduler.isScheduled(this);
         }
-        AuthScheduler.cancel(this);
+        WifiArrival.stop(this);
+        AuthScheduler.schedule(this);
         return startAuthServiceSafely();
     }
 

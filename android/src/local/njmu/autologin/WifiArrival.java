@@ -11,12 +11,13 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
-/** Wake the existing quiet-mode job on Wi-Fi arrival, including a captive Wi-Fi behind a VPN. */
+/** Ask the system to wake the app when physical Wi-Fi or its sign-in page becomes available. */
 final class WifiArrival {
     static final String ACTION = "local.njmu.autologin.WIFI_AVAILABLE";
     static final String PORTAL_ACTION = "local.njmu.autologin.WIFI_CAPTIVE";
     private static ConnectivityManager.NetworkCallback observer;
     private static Network lastArrival;
+    private static boolean wifiArmed, portalArmed;
 
     private static NetworkRequest wifiRequest(boolean captive) {
         NetworkRequest.Builder request = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -42,6 +43,7 @@ final class WifiArrival {
             @Override public void onLost(Network n) {
                 if (n.equals(validated)) validated = null;
                 waitForWifi(c);
+                AuthScheduler.trigger(c);
             }
             @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities caps) {
                 if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
@@ -73,18 +75,20 @@ final class WifiArrival {
     }
 
     private static void arm(Context c, boolean captive) {
-        if (!AuthScheduler.isEnabled(c) || !AuthScheduler.isQuietMode(c)) return;
+        if (!AuthScheduler.isEnabled(c) || (captive ? portalArmed : wifiArmed)) return;
         try {
             c.getSystemService(ConnectivityManager.class).registerNetworkCallback(
                     wifiRequest(captive), intent(c, captive ? PORTAL_ACTION : ACTION, PendingIntent.FLAG_UPDATE_CURRENT));
+            if (captive) portalArmed = true; else wifiArmed = true;
         } catch (RuntimeException unavailable) {
             android.util.Log.w("CampusAutoJoin", "Wi-Fi arrival wakeup unavailable");
         }
     }
 
     static synchronized void arrived(Context c, Network network, boolean captive) {
+        if (captive) portalArmed = false; else wifiArmed = false;
         if (network == null || (!captive && network.equals(lastArrival))
-                || !AuthScheduler.isEnabled(c) || !AuthScheduler.isQuietMode(c)) return;
+                || !AuthScheduler.isEnabled(c)) return;
         lastArrival = network;
         android.util.Log.i("CampusAutoJoin", captive ? "Captive Wi-Fi; requesting background check"
                                                    : "Wi-Fi available; requesting background check");
@@ -98,6 +102,8 @@ final class WifiArrival {
             observer = null;
         }
         lastArrival = null;
+        wifiArmed = false;
+        portalArmed = false;
         cancel(c, cm, ACTION);
         cancel(c, cm, PORTAL_ACTION);
     }

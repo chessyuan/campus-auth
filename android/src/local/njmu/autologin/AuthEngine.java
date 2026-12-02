@@ -116,6 +116,7 @@ final class AuthEngine {
                 return;
             }
             Network wifi = preferredWifi;
+            if (wifi != null && cm.getNetworkCapabilities(wifi) == null) wifi = null;
             if (wifi == null) {
                 for (Network n : cm.getAllNetworks()) {
                     NetworkCapabilities c = cm.getNetworkCapabilities(n);
@@ -127,16 +128,15 @@ final class AuthEngine {
             }
             if (wifi == null) {
                 context.getSharedPreferences("auth", 0).edit().putString("wifiIpv4", "未获取").apply();
-                CampusWifi.sync(context, false);
-                if (requiredQuiet) WifiArrival.waitForWifi(context);
+                CampusWifi.disconnected(context);
+                WifiArrival.waitForWifi(context);
                 status("等待 Wi-Fi，未连接校园网", "NO_WIFI");
                 return;
             }
-            if (requiredQuiet) {
-                NetworkCapabilities caps = cm.getNetworkCapabilities(wifi);
-                if (caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
-                    WifiArrival.waitForPortal(context);
-            }
+            CampusWifi.connected(context);
+            NetworkCapabilities caps = cm.getNetworkCapabilities(wifi);
+            if (caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
+                WifiArrival.waitForPortal(context);
             LinkProperties props = cm.getLinkProperties(wifi);
             if (props != null) {
                 for (LinkAddress addr : props.getLinkAddresses()) {

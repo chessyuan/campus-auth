@@ -18,8 +18,8 @@ public final class AuthJobService extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
-        if (!AuthScheduler.isEnabled(this) || !AuthScheduler.isQuietMode(this)) return false;
-        WifiArrival.watch(this);
+        if (!AuthScheduler.isEnabled(this)) return false;
+        if (AuthScheduler.isQuietMode(this)) WifiArrival.watch(this);
         final int id = params.getJobId();
         Running running = new Running();
         Running old = jobs.putIfAbsent(id, running);
@@ -30,10 +30,10 @@ public final class AuthJobService extends JobService {
         try {
             running.executor.execute(() -> {
                 try {
-                    if (!running.stopped.get()
-                            && AuthScheduler.isEnabled(getApplicationContext())
-                            && AuthScheduler.isQuietMode(getApplicationContext())) {
-                        new AuthEngine(getApplicationContext(), null, true).check();
+                    if (!running.stopped.get() && AuthScheduler.isEnabled(getApplicationContext())) {
+                        boolean quiet = AuthScheduler.isQuietMode(getApplicationContext());
+                        android.util.Log.i("CampusAutoJoin", "System Wi-Fi check job=" + id);
+                        new AuthEngine(getApplicationContext(), null, quiet).check();
                     }
                 } catch (Throwable ex) {
                     AuthLog.log(getApplicationContext(), AuthLog.TYPE_ERROR,
@@ -61,8 +61,7 @@ public final class AuthJobService extends JobService {
         }
         // A periodic job is automatically scheduled again by the OS.
         // For a stopped one-shot job, request system-managed retry if still enabled.
-        return params.getJobId() == AuthScheduler.JOB_TRIGGER
-                && AuthScheduler.isEnabled(this) && AuthScheduler.isQuietMode(this);
+        return params.getJobId() != AuthScheduler.JOB_PERIODIC && AuthScheduler.isEnabled(this);
     }
 
     @Override
