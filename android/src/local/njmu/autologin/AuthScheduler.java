@@ -21,6 +21,7 @@ final class AuthScheduler {
         return (JobScheduler)c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
     }
     static void cancel(Context c){
+        WifiArrival.stop(c);
         JobScheduler j=jobs(c);
         if(j!=null){j.cancel(JOB_PERIODIC);j.cancel(JOB_TRIGGER);}
         c.getSharedPreferences("auth",0).edit().putString("jobState","cancelled").apply();
@@ -32,6 +33,7 @@ final class AuthScheduler {
     }
     static void schedule(Context c){
         if(!isEnabled(c)||!isQuietMode(c)) return;
+        WifiArrival.watch(c);
         JobScheduler j=jobs(c);
         if(j==null)return;
         // Recreating a periodic job on every screen-open resets its 15-minute clock.
@@ -61,6 +63,7 @@ final class AuthScheduler {
     }
     static void pause(Context c){
         c.getSharedPreferences("auth",0).edit().putBoolean("enabled",false).apply();
+        CampusWifi.sync(c, true);
         cancel(c);
         c.stopService(new Intent(c,AuthService.class));
     }

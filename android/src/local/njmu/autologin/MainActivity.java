@@ -32,6 +32,9 @@ public class MainActivity extends Activity {
     Button heroActionButton, pauseResumeButton;
     Switch quietModeSwitch;
     TextView modeDescription, permissionOverview, batteryCheck, scheduleCheck;
+    private TextView wifiJoinStatus;
+    private int wifiApproval;
+    private Runnable stopWatchingApproval;
     TextView valIpv4, valLastSuccess, valLastResult, valServiceState;
     LinearLayout logContainer;
     TextView emptyLogText;
@@ -186,7 +189,7 @@ public class MainActivity extends Activity {
         header.addView(titleBox);
 
         TextView badge = new TextView(this);
-        badge.setText("v1.8.6");
+        badge.setText("v1.8.7");
         badge.setTextSize(11);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         badge.setTextColor(cActionBlue);
@@ -560,6 +563,8 @@ public class MainActivity extends Activity {
         guideHeading.setPadding(0, dp(8), 0, dp(6));
         keepAliveCard.addView(guideHeading);
         permissionOverview = addRequirementRow(keepAliveCard, "账号与自动认证", "必选", "检查中", true);
+        wifiJoinStatus = addRequirementRow(keepAliveCard, "校园网自动连接  ›", "", "等待登记", false);
+        ((View) wifiJoinStatus.getParent()).setOnClickListener(v -> showWifiJoinSettings());
         scheduleCheck = addRequirementRow(keepAliveCard, "运行状态", "", "检查中", false);
         batteryCheck = addRequirementRow(keepAliveCard, "电池不受限制  ›", "建议", "检查中", false);
         // Tap the whole row, not a tiny secondary button. OEM settings differ,
@@ -850,7 +855,22 @@ public class MainActivity extends Activity {
                 Toast.LENGTH_LONG).show();
     }
 
+    void showWifiJoinSettings() {
+        CampusWifi.sync(this, true);
+        new AlertDialog.Builder(this).setTitle("校园网自动连接")
+                .setMessage(CampusWifi.description(this, wifiApproval) + "\n\n"
+                        + "Wi-Fi 开启时，Android 会在信号合适时尝试连接校园网。"
+                        + "如果系统曾停用这个网络，请在它的 Wi-Fi 详情中检查「自动重新连接」。")
+                .setPositiveButton("打开 Wi-Fi 设置", (dialog, which) -> {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)); }
+                    catch (RuntimeException unavailable) {
+                        Toast.makeText(this, "请从系统设置打开 Wi-Fi", Toast.LENGTH_SHORT).show();
+                    }
+                }).setNegativeButton("关闭", null).show();
+    }
+
     boolean activateAccordingToMode() {
+        CampusWifi.sync(this, true);
         if (AuthScheduler.isQuietMode(this)) {
             AuthScheduler.trigger(this);
             // A user-visible screen can perform an immediate one-off check without an FGS.
@@ -867,6 +887,7 @@ public class MainActivity extends Activity {
         if (permissionOverview == null) return;
         boolean enabled=AuthScheduler.isEnabled(this);
         boolean quiet=AuthScheduler.isQuietMode(this);
+        wifiJoinStatus.setText(CampusWifi.description(this, wifiApproval));
         boolean credentialsAvailable=false;
         try {
             JSONObject cred=new JSONObject(Vault.load(this));
@@ -899,7 +920,7 @@ public class MainActivity extends Activity {
             startForegroundService(intent);
             return true;
         } catch (RuntimeException ex) {
-            getSharedPreferences("auth", 0).edit().putBoolean("enabled", false).apply();
+            AuthScheduler.pause(this);
             AuthLog.log(this, AuthLog.TYPE_ERROR, "后台服务启动失败：" + ex.getClass().getSimpleName());
             Toast.makeText(this, "后台服务启动失败，请检查系统限制后重试", Toast.LENGTH_LONG).show();
             return false;
@@ -942,7 +963,7 @@ public class MainActivity extends Activity {
         } else if (quiet) {
             heroActionButton.setText("立即检查（应用打开时）");
             heroStatusText.setText("隐藏后台已开启");
-            heroSubText.setText("后台周期检查由系统安排，可能延迟");
+            heroSubText.setText("Wi-Fi 接入后安排认证，后台检查时间由系统决定");
             heroStatePill.setText(AuthScheduler.isScheduled(this) ? "已调度" : "待调度");
             heroStatePill.setTextColor(cAmber);
             heroStatePill.setBackground(makeCard(cBg, cBorder, 10));
@@ -979,7 +1000,7 @@ public class MainActivity extends Activity {
                 statusDotDrawable.setColor(cRed);
             } else if ("NO_WIFI".equals(stateCode)) {
                 heroStatusText.setText("等待 Wi-Fi");
-                heroSubText.setText("未检测到校园 Wi-Fi 连接");
+                heroSubText.setText(CampusWifi.description(this, wifiApproval));
                 statusDotDrawable.setColor(cGray);
             } else {
                 heroStatusText.setText(statusMsg);
@@ -1069,6 +1090,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (AuthScheduler.isEnabled(this)) CampusWifi.sync(this, true);
+        stopWatchingApproval = CampusWifi.observeApproval(this, status -> {
+            wifiApproval = status;
+            wifiJoinStatus.setText(CampusWifi.description(this, status));
+        });
         // Enforce one canonical mode state; older hidden-recents setting is migrated.
         applyExcludeFromRecents(AuthScheduler.isQuietMode(this));
         updateLiveStatus();
@@ -1082,6 +1108,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (stopWatchingApproval != null) {
+            stopWatchingApproval.run();
+            stopWatchingApproval = null;
+        }
         if (backdrop != null) backdrop.setActivityActive(false);
         handler.removeCallbacks(refreshRunnable);
     }

@@ -19,6 +19,7 @@ public final class AuthJobService extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
         if (!AuthScheduler.isEnabled(this) || !AuthScheduler.isQuietMode(this)) return false;
+        WifiArrival.watch(this);
         final int id = params.getJobId();
         Running running = new Running();
         Running old = jobs.putIfAbsent(id, running);

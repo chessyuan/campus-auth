@@ -23,6 +23,8 @@ final class AuthEngine {
         requiredQuiet=quiet;
     }
     void status(String s,String code){
+        if (requiredQuiet || !code.equals(context.getSharedPreferences("auth",0).getString("stateCode","")))
+            android.util.Log.i("CampusAuth", code);
         String t=new SimpleDateFormat("MM-dd HH:mm:ss").format(new Date());
         context.getSharedPreferences("auth",0).edit()
             .putString("status",s).putString("statusTime",t).putString("stateCode",code)
@@ -125,8 +127,15 @@ final class AuthEngine {
             }
             if (wifi == null) {
                 context.getSharedPreferences("auth", 0).edit().putString("wifiIpv4", "未获取").apply();
+                CampusWifi.sync(context, false);
+                if (requiredQuiet) WifiArrival.waitForWifi(context);
                 status("等待 Wi-Fi，未连接校园网", "NO_WIFI");
                 return;
+            }
+            if (requiredQuiet) {
+                NetworkCapabilities caps = cm.getNetworkCapabilities(wifi);
+                if (caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
+                    WifiArrival.waitForPortal(context);
             }
             LinkProperties props = cm.getLinkProperties(wifi);
             if (props != null) {

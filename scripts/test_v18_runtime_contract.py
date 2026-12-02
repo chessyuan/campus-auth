@@ -13,10 +13,11 @@ def check(cond,msg):
     global count
     if not cond:raise AssertionError(msg)
     count+=1
-assert m.attrib[android+"versionName"]=="1.8.6"
-check(m.attrib[android+"versionCode"]=="18","versionCode")
+assert m.attrib[android+"versionName"]=="1.8.7"
+check(m.attrib[android+"versionCode"]=="19","versionCode")
 perms={x.attrib[android+"name"] for x in m.findall("uses-permission")}
-for perm in ["android.permission.RECEIVE_BOOT_COMPLETED","android.permission.INTERNET","android.permission.FOREGROUND_SERVICE"]:
+for perm in ["android.permission.RECEIVE_BOOT_COMPLETED","android.permission.INTERNET","android.permission.FOREGROUND_SERVICE",
+             "android.permission.ACCESS_WIFI_STATE","android.permission.CHANGE_WIFI_STATE"]:
     check(perm in perms,"missing permission "+perm)
 services={s.attrib[android+"name"]:s for s in m.find("application").findall("service")}
 check(".AuthJobService" in services,"job service missing")
@@ -43,4 +44,4 @@ for x in ["CHECK_BUSY.compareAndSet(false, true)","requiredQuiet != AuthSchedule
 ui=sources["MainActivity.java"]
 for x in ['"隐藏后台"','"运行设置"','"电池不受限制  ›"','"账号与自动认证"','isIgnoringBatteryOptimizations','AuthScheduler.changeMode(this, checked)','AuthScheduler.pause(this)','AuthScheduler.isScheduled(this)','openBatterySettings()']:
     check(x in ui,"ui: "+x)
-print(f"PASS: {count} v1.8.6 source/manifest contract checks (static only)")
+print(f"PASS: {count} v1.8.7 source/manifest contract checks (static only)")

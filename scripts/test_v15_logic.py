@@ -33,13 +33,13 @@ public class TestV15Logic {
     }
 
     static void testCarrierMapping() {
-        assertEq(formatUser("20230001", "cmcc"), "20230001@cmcc", "移动拼接");
-        assertEq(formatUser("20230001@cmcc", "cmcc"), "20230001@cmcc", "移动去重缀拼接");
-        assertEq(formatUser("20230001@telecom", "cmcc"), "20230001@cmcc", "跨运营商切换拼接");
-        assertEq(formatUser("20230001", "telecom"), "20230001@telecom", "电信拼接");
-        assertEq(formatUser("20230001", "unicom"), "20230001@unicom", "联通拼接");
-        assertEq(formatUser("20230001", "campus"), "20230001", "校园内网无后缀拼接");
-        assertEq(formatUser("20230001@cmcc", "campus"), "20230001", "校园内网剥离后缀");
+        assertEq(formatUser("demo-user", "cmcc"), "demo-user@cmcc", "移动拼接");
+        assertEq(formatUser("demo-user@cmcc", "cmcc"), "demo-user@cmcc", "移动去重缀拼接");
+        assertEq(formatUser("demo-user@telecom", "cmcc"), "demo-user@cmcc", "跨运营商切换拼接");
+        assertEq(formatUser("demo-user", "telecom"), "demo-user@telecom", "电信拼接");
+        assertEq(formatUser("demo-user", "unicom"), "demo-user@unicom", "联通拼接");
+        assertEq(formatUser("demo-user", "campus"), "demo-user", "校园内网无后缀拼接");
+        assertEq(formatUser("demo-user@cmcc", "campus"), "demo-user", "校园内网剥离后缀");
         System.out.println("[PASS] 运营商用户名映射与后缀清理逻辑验证通过");
     }
 

@@ -28,6 +28,15 @@ def find_android_sdk():
             return cand
     raise RuntimeError("未找到 Android SDK，请检查 %LOCALAPPDATA%\\Android\\Sdk 或设置 ANDROID_HOME")
 
+def find_android_jar(sdk):
+    preferred = sdk / "platforms" / "android-37.0" / "android.jar"
+    if preferred.is_file():
+        return preferred
+    candidates = sorted((sdk / "platforms").glob("android-*/android.jar"), reverse=True)
+    if not candidates:
+        raise RuntimeError("未找到 android.jar platform SDK")
+    return candidates[0]
+
 def run_cmd(args, desc=""):
     cmd_str = " ".join(str(x) for x in args)
     print(f"[{desc}] 正在执行: {cmd_str[:120]}...")
@@ -53,13 +62,7 @@ def main():
             raise RuntimeError("未找到 Android build-tools")
     print(f"使用 Android SDK build-tools: {bt}")
 
-    jar = sdk / "platforms" / "android-37.0" / "android.jar"
-    if not jar.exists():
-        jar_candidates = sorted((sdk / "platforms").glob("android-*/android.jar"), reverse=True)
-        if jar_candidates:
-            jar = jar_candidates[0]
-        else:
-            raise RuntimeError("未找到 android.jar platform SDK")
+    jar = find_android_jar(sdk)
     print(f"使用 platform jar: {jar}")
 
     shutil.rmtree(BUILD_DIR, ignore_errors=True)
@@ -71,8 +74,9 @@ def main():
 
     java_files = list(ANDROID_DIR.rglob("*.java"))
     manifest = ANDROID_DIR / "AndroidManifest.xml"
-    key = ANDROID_DIR / "keystore" / "signing.jks"
-    pwfile = ANDROID_DIR / "keystore" / "signing-password.txt"
+    signing_dir = Path(os.environ.get("WOAICAMPUS_KEYSTORE_DIR") or ANDROID_DIR / "keystore")
+    key = signing_dir / "signing.jks"
+    pwfile = signing_dir / "signing-password.txt"
 
     # 1. 编译 Java 源码为 class
     run_cmd(["javac", "-encoding", "UTF-8", "-source", "8", "-target", "8", "-classpath", jar, "-d", classes_dir, *java_files], desc="Java 编译 (javac)")

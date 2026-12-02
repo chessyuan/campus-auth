@@ -3,10 +3,11 @@
 import subprocess
 import tempfile
 from pathlib import Path
+from build_apk import find_android_jar, find_android_sdk
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "android/src/local/njmu/autologin/OneUiPalette.java"
-JAR = Path("D:/Android/Sdk/platforms/android-37.0/android.jar")
+JAR = find_android_jar(find_android_sdk())
 CODE = r'''
 import local.njmu.autologin.OneUiPalette;
 public class OneUiPaletteTest {

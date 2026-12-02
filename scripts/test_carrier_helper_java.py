@@ -17,21 +17,21 @@ public class CarrierHelperCheck {
             throw new AssertionError("validation mismatch: " + user);
     }
     public static void main(String[] a) {
-        eq(CarrierHelper.formatUsername("2024001", "cmcc"), "2024001@cmcc");
-        eq(CarrierHelper.formatUsername("2024001", "telecom"), "2024001@telecom");
-        eq(CarrierHelper.formatUsername("2024001", "unicom"), "2024001@unicom");
-        eq(CarrierHelper.formatUsername("2024001", "campus"), "2024001");
-        eq(CarrierHelper.formatUsername("2024001@telecom", "cmcc"), "2024001@cmcc");
-        eq(CarrierHelper.inferCarrier("2024001@unicom", null), "unicom");
-        eq(CarrierHelper.inferCarrier("2024001", null), "cmcc");
-        valid("2024001", true);
-        valid("2024001@CMCC", true);
-        valid("2024001@telecom", true);
-        valid("2024001@unicom", true);
-        valid("2024001@unknown", false);
-        valid("2024001@cmcc@unicom", false);
-        valid("2024001@", false);
-        valid("2024 001", false);
+        eq(CarrierHelper.formatUsername("demo-user", "cmcc"), "demo-user@cmcc");
+        eq(CarrierHelper.formatUsername("demo-user", "telecom"), "demo-user@telecom");
+        eq(CarrierHelper.formatUsername("demo-user", "unicom"), "demo-user@unicom");
+        eq(CarrierHelper.formatUsername("demo-user", "campus"), "demo-user");
+        eq(CarrierHelper.formatUsername("demo-user@telecom", "cmcc"), "demo-user@cmcc");
+        eq(CarrierHelper.inferCarrier("demo-user@unicom", null), "unicom");
+        eq(CarrierHelper.inferCarrier("demo-user", null), "cmcc");
+        valid("demo-user", true);
+        valid("demo-user@CMCC", true);
+        valid("demo-user@telecom", true);
+        valid("demo-user@unicom", true);
+        valid("demo-user@unknown", false);
+        valid("demo-user@cmcc@unicom", false);
+        valid("demo-user@", false);
+        valid("demo user", false);
         valid("", false);
         System.out.println("PASS: 16 real-Java carrier mapping and input validation assertions");
     }
